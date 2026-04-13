@@ -1,0 +1,82 @@
+#!/bin/bash
+
+# Script LDAP - Simone
+
+
+ejecutar() {
+    echo ""
+    echo "=== MENÚ LDAP ==="
+    echo "1. Eliminar correo"
+    echo "2. Modificar correo"
+    echo "3. Buscar usuarios"
+    echo "4. Salir"
+    echo -n "Opción: "
+    read opcion
+    
+    # OPCIÓN 1: Eliminar correo
+    if [ "$opcion" = "1" ]; then
+        echo -n "Usuario: "
+        read usuario
+
+        echo "dn: uid=$usuario,ou=Alumnado,dc=simone2025,dc=ldap" > /tmp/temp.ldif
+        echo "changetype: modify" >> /tmp/temp.ldif
+        echo "delete: mail" >> /tmp/temp.ldif
+
+        ldapmodify -x -D "cn=admin,dc=simone2025,dc=ldap" -W -f /tmp/temp.ldif
+        rm /tmp/temp.ldif
+        echo "Correo eliminado"
+
+        read -p "Enter para continuar..."
+        ejecutar
+    
+    # OPCIÓN 2: Modificar correo
+    elif [ "$opcion" = "2" ]; then
+        echo -n "Usuario: "
+        read usuario
+        echo -n "Nuevo correo: "
+        read correo
+
+        echo "dn: uid=$usuario,ou=Alumnado,dc=simone2025,dc=ldap" > /tmp/temp.ldif
+        echo "changetype: modify" >> /tmp/temp.ldif
+        echo "replace: mail" >> /tmp/temp.ldif
+        echo "mail: $correo" >> /tmp/temp.ldif
+
+        ldapmodify -x -D "cn=admin,dc=simone2025,dc=ldap" -W -f /tmp/temp.ldif
+        rm /tmp/temp.ldif
+        echo "Correo modificado"
+
+        read -p "Enter para continuar..."
+        ejecutar
+    
+    # OPCIÓN 3: Buscar
+    elif [ "$opcion" = "3" ]; then
+        echo "1. Buscar uno"
+        echo "2. Listar todos"
+        echo -n "Opción: "
+        read buscar
+
+        if [ "$buscar" = "1" ]; then
+            echo -n "Usuario: "
+            read usuario
+            ldapsearch -x -b "dc=simone2025,dc=ldap" "(uid=$usuario)" cn mail
+        else
+            ldapsearch -x -b "dc=simone2025,dc=ldap" "(uid=*)" cn mail | grep -E "cn:|mail:"
+        fi
+
+        read -p "Enter para continuar..."
+        ejecutar
+    
+    # OPCIÓN 4: Salir
+    elif [ "$opcion" = "4" ]; then
+        echo "Adiós"
+        exit 0
+    
+    else
+        echo "Opción incorrecta"
+        read -p "Enter para continuar..."
+        ejecutar
+    fi
+}
+
+# Iniciar el script
+ejecutar
